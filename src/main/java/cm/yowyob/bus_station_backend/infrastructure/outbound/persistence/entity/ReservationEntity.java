@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Transient;
 import org.springframework.data.domain.Persistable;
+import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.LocalDateTime;
@@ -31,6 +32,8 @@ public class ReservationEntity implements Persistable<UUID> {
     private UUID idVoyage;
     private StatutPayment statutPayement;
     private String transactionCode;
+    @Column("qr_token")
+    private String qrToken;
     private double montantPaye;
 
     @Transient

@@ -18,6 +18,7 @@ public class VehiculePersistenceMapper {
                 .nbrPlaces(vehiculeEntity.getNbrPlaces())
                 .PlaqueMatricule(vehiculeEntity.getPlaqueMatricule())
                 .lienPhoto(vehiculeEntity.getLienPhoto())
+                .statut(vehiculeEntity.getStatut())
                 .build();
     }
 
@@ -32,6 +33,7 @@ public class VehiculePersistenceMapper {
                 .nbrPlaces(vehicule.getNbrPlaces())
                 .idAgenceVoyage(vehicule.getIdAgenceVoyage())
                 .lienPhoto(vehicule.getLienPhoto())
+                .statut(vehicule.getStatut())
                 .build();
     }
 }

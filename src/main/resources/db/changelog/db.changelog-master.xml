@@ -15,4 +15,10 @@
     <include file="db/changelog/changes/008-create-voyage-brouillon-table.sql"/>
     <include file="classpath:db/changelog/changes/009-create-alertes-agence-table.sql"/>
     <include file="classpath:db/changelog/changes/011-add-agence-to-class-voyage.sql"/>
+    <include file="classpath:db/changelog/changes/012-add-profile-photo-to-users.sql"/>
+    <include file="classpath:db/changelog/changes/013-create-registration-requests-table.sql"/>
+    <include file="classpath:db/changelog/changes/014-add-qr-token-to-reservations.sql"/>
+    <include file="classpath:db/changelog/changes/015-add-code-secret-to-agences.sql"/>
+    <include file="classpath:db/changelog/changes/016-add-is-public-to-gare-routiere.sql"/>
+    <include file="classpath:db/changelog/changes/017-add-statut-vehicule.sql"/>
 </databaseChangeLog>

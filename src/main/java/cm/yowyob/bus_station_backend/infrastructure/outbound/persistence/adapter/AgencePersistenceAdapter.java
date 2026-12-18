@@ -1,6 +1,7 @@
 package cm.yowyob.bus_station_backend.infrastructure.outbound.persistence.adapter;
 
 import cm.yowyob.bus_station_backend.application.port.out.AgencePersistencePort;
+import cm.yowyob.bus_station_backend.domain.enums.StatutVehicule;
 import cm.yowyob.bus_station_backend.domain.model.AgenceVoyage;
 import cm.yowyob.bus_station_backend.domain.model.PolitiqueAnnulation;
 import cm.yowyob.bus_station_backend.domain.model.Vehicule;
@@ -25,6 +26,7 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -110,6 +112,22 @@ public class AgencePersistenceAdapter implements AgencePersistencePort {
     }
 
     @Override
+    public Mono<AgenceVoyage> findByVoyageId(UUID voyageId) {
+        return agenceRepository.findByVoyageId(voyageId)
+                .map(agenceMapper::toDomain);
+    }
+
+    @Override
+    public Mono<AgenceVoyage> updateCodeSecret(UUID agenceId, String hashedSecret) {
+        return agenceRepository.findById(agenceId)
+                .flatMap(entity -> {
+                    entity.setCodeSecret(hashedSecret);
+                    return agenceRepository.save(entity);
+                })
+                .map(agenceMapper::toDomain);
+    }
+
+    @Override
     public Flux<AgenceVoyage> findByGareRoutiereId(UUID gareRoutiereId) {
         return agenceRepository.findByGareRoutiereId(gareRoutiereId)
                 .map(agenceMapper::toDomain);
@@ -138,6 +156,24 @@ public class AgencePersistenceAdapter implements AgencePersistencePort {
     public Flux<Vehicule> findVehiculesByAgenceId(UUID agenceId) {
         return vehiculeRepository.findByIdAgenceVoyage(agenceId)
                 .map(vehiculeMapper::toDomain);
+    }
+
+    @Override
+    public Flux<Vehicule> findVehiculesDisponibles(UUID agenceId, LocalDateTime debut, LocalDateTime fin) {
+        return vehiculeRepository.findAvailableByAgence(agenceId, debut, fin)
+                .map(vehiculeMapper::toDomain);
+    }
+
+    @Override
+    public Flux<Vehicule> findVehiculesByStatut(UUID agenceId, StatutVehicule statut) {
+        return vehiculeRepository.findByIdAgenceVoyageAndStatut(agenceId, statut)
+                .map(vehiculeMapper::toDomain);
+    }
+
+    @Override
+    public Mono<AgenceVoyage> findByLongName(String longName) {
+        return agenceRepository.findByLongName(longName)
+                .map(agenceMapper::toDomain);
     }
 
     @Override

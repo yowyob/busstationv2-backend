@@ -166,6 +166,7 @@ public class ReservationService implements ReservationUseCase {
                                                                                 .statutPayement(StatutPayment.NO_PAYMENT)
                                                                                 .prixTotal(prixTotal)
                                                                                 .montantPaye(0.0)
+                                                                                .qrToken(UUID.randomUUID().toString())
                                                                                 .build();
 
                                                                 List<Passager> passagers = Arrays

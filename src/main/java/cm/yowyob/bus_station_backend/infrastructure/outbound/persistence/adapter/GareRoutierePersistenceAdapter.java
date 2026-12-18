@@ -14,6 +14,7 @@ import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
 import org.springframework.data.relational.core.query.Criteria;
 import org.springframework.data.relational.core.query.Query;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
@@ -110,6 +111,12 @@ public class GareRoutierePersistenceAdapter implements GareRoutierePersistencePo
                     updated.setVersion(existing.getVersion());
                     return gareRoutiereR2dbcRepository.save(updated);
                 })
+                .map(gareRoutierePersistenceMapper::toDomain);
+    }
+
+    @Override
+    public Flux<GareRoutiere> findGaresArrivee(String ville, UUID agencyId, UUID excludeGareId) {
+        return gareRoutiereR2dbcRepository.findByVilleAndAgencyId(ville, agencyId, excludeGareId)
                 .map(gareRoutierePersistenceMapper::toDomain);
     }
 }

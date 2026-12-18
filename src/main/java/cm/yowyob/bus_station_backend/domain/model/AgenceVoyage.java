@@ -28,4 +28,5 @@ public class AgenceVoyage {
     private List<String> moyensPaiement;
     private UUID vehiculeIdDefaut;
     private UUID chauffeurIdDefaut;
+    private String codeSecret;
 }

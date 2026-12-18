@@ -36,6 +36,7 @@ public class AgenceVoyagePersistenceMapper {
                 .moyensPaiement(parseMoyensPaiement(entity.getMoyensPaiement()))
                 .vehiculeIdDefaut(entity.getVehiculeIdDefaut())
                 .chauffeurIdDefaut(entity.getChauffeurIdDefaut())
+                .codeSecret(entity.getCodeSecret())
                 .build();
     }
 
@@ -57,6 +58,7 @@ public class AgenceVoyagePersistenceMapper {
                 .moyensPaiement(serializeMoyensPaiement(domain.getMoyensPaiement()))
                 .vehiculeIdDefaut(domain.getVehiculeIdDefaut())
                 .chauffeurIdDefaut(domain.getChauffeurIdDefaut())
+                .codeSecret(domain.getCodeSecret())
                 .build();
     }
 

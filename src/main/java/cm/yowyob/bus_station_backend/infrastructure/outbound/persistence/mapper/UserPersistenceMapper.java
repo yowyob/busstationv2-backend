@@ -28,6 +28,7 @@ public class UserPersistenceMapper {
                 .businessActorType(entity.getBusinessActorType())
                 .address(entity.getAddress())
                 .idcoordonneeGPS(entity.getIdcoordonneeGPS())
+                .profilePhotoUrl(entity.getProfilePhotoUrl())
                 .build();
     }
 
@@ -47,6 +48,7 @@ public class UserPersistenceMapper {
                 .businessActorType(domain.getBusinessActorType())
                 .address(domain.getAddress())
                 .idcoordonneeGPS(domain.getIdcoordonneeGPS())
+                .profilePhotoUrl(domain.getProfilePhotoUrl())
                 .build();
     }
 

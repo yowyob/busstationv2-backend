@@ -46,4 +46,6 @@ public class GareRoutiereRequestDTO {
 
   @NotNull(message = "L'identifiant du gestionnaire est obligatoire")
   private UUID managerId;
+
+  private boolean isPublic = true;
 }

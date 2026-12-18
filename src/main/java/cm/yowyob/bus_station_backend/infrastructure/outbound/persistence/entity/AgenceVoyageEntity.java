@@ -47,6 +47,8 @@ public class AgenceVoyageEntity implements Persistable<UUID> {
 
     @Column("chauffeur_id_defaut")
     private UUID chauffeurIdDefaut;
+    @Column("code_secret")
+    private String codeSecret;
 
     @Transient
     private boolean isNew = false;

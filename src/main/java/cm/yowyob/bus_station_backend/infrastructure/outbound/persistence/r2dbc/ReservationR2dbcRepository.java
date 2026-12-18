@@ -93,6 +93,8 @@ public interface ReservationR2dbcRepository extends R2dbcRepository<ReservationE
 
     // ---------- STATS ----------
 
+    Mono<ReservationEntity> findByQrToken(String qrToken);
+
     @Query("SELECT COUNT(*) FROM reservations WHERE id_user = :userId")
     Mono<Long> countByUserId(UUID userId);
 

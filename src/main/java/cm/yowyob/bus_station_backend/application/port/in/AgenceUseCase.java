@@ -3,13 +3,17 @@ package cm.yowyob.bus_station_backend.application.port.in;
 import cm.yowyob.bus_station_backend.application.dto.agence.AgenceVoyageDTO;
 import cm.yowyob.bus_station_backend.application.dto.agence.AgenceVoyagePreviewDTO;
 import cm.yowyob.bus_station_backend.application.dto.agence.AgenceVoyageResponseDTO;
+import cm.yowyob.bus_station_backend.application.dto.agence.DestinationDTO;
+import cm.yowyob.bus_station_backend.application.dto.gareRoutiere.GareRoutierePreviewDTO;
 import cm.yowyob.bus_station_backend.application.dto.vehicule.VehiculeDTO;
+import cm.yowyob.bus_station_backend.domain.enums.StatutVehicule;
 import cm.yowyob.bus_station_backend.domain.model.PolitiqueAnnulation;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 public interface AgenceUseCase {
@@ -39,7 +43,9 @@ public interface AgenceUseCase {
 
     Mono<Void> deleteVehicule(UUID id, UUID currentUserId);
 
-    Flux<VehiculeDTO> getVehiculesByAgence(UUID agenceId); // Retour Flux<DTO>
+    Flux<VehiculeDTO> getVehiculesByAgence(UUID agenceId);
+
+    Flux<VehiculeDTO> getVehiculesByStatut(UUID agenceId, StatutVehicule statut);
 
     Mono<VehiculeDTO> getVehiculeById(UUID id); // Retour DTO
 
@@ -64,4 +70,12 @@ public interface AgenceUseCase {
     Mono<AgenceVoyageResponseDTO> updateMoyensPaiement(UUID agenceId, java.util.List<String> moyensPaiement, UUID currentUserId);
 
     Mono<AgenceVoyageResponseDTO> updateRessourcesDefaut(UUID agenceId, UUID vehiculeIdDefaut, UUID chauffeurIdDefaut, UUID currentUserId);
+
+    Mono<Void> setCodeSecret(UUID agenceId, String codeSecret, UUID currentUserId);
+
+    Flux<VehiculeDTO> getVehiculesDisponibles(UUID agenceId, LocalDateTime debut, LocalDateTime fin);
+
+    Flux<GareRoutierePreviewDTO> getGaresArrivee(UUID agenceId, String ville);
+
+    Flux<DestinationDTO> getDestinations(UUID agenceId);
 }

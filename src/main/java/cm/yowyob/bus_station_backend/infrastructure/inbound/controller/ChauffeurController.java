@@ -20,8 +20,11 @@ import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import static cm.yowyob.bus_station_backend.infrastructure.util.SecurityUtils.getCurrentUserId;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -85,5 +88,16 @@ public class ChauffeurController {
                 .then(Mono.just(new ResponseEntity<Void>(HttpStatus.NO_CONTENT)))
                 .onErrorResume(ResourceNotFoundException.class,
                         e -> Mono.just(ResponseEntity.notFound().build()));
+    }
+
+    @Operation(summary = "Lister les chauffeurs disponibles d'une agence sur un créneau")
+    @GetMapping("/agence/{agenceId}/disponibles")
+    public Mono<ResponseEntity<List<UserResponseDTO>>> getChauffeursDisponibles(
+            @PathVariable UUID agenceId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime debut,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fin) {
+        return userUseCase.getChauffeursDisponibles(agenceId, debut, fin)
+                .collectList()
+                .map(ResponseEntity::ok);
     }
 }

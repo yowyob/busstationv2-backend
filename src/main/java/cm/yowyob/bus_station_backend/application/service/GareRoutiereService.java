@@ -127,6 +127,7 @@ public class GareRoutiereService {
                     if (dto.getHoraires() != null) existing.setHoraires(dto.getHoraires());
                     if (dto.getPhotoUrl() != null) existing.setPhotoUrl(dto.getPhotoUrl());
                     if (dto.getNomPresident() != null) existing.setNomPresident(dto.getNomPresident());
+                    if (dto.getIsPublic() != null) existing.setPublic(dto.getIsPublic());
 
                     return gareRoutierePersistencePort.updateGareRoutiere(existing);
                 })

@@ -37,6 +37,8 @@ public class UserEntity implements Persistable<UUID> {
     private String address;
     @Column("idcoordonnee_gps")
     private UUID idcoordonneeGPS;
+    @Column("profile_photo_url")
+    private String profilePhotoUrl;
 
     @Transient
     private boolean isNew = false;

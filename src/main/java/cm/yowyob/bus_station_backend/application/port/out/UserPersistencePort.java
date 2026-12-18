@@ -17,6 +17,7 @@ public interface UserPersistencePort {
     Mono<Boolean> existsByTelNumber(String telNumber);
     Mono<Boolean> existsByUsername(String username);
     Mono<Void> deleteById(UUID id);
+    Mono<String> findAdminEmail();
 
     // --- Employés ---
     Mono<EmployeAgenceVoyage> saveEmploye(EmployeAgenceVoyage employe);
@@ -29,5 +30,7 @@ public interface UserPersistencePort {
     Mono<ChauffeurAgenceVoyage> findChauffeurById(UUID id);
     Mono<ChauffeurAgenceVoyage> findChauffeurByUserId(UUID userId); // Lien 1-1
     Flux<ChauffeurAgenceVoyage> findChauffeursByAgenceId(UUID agenceId);
+    Flux<ChauffeurAgenceVoyage> findChauffeursByAgenceIdAndStatut(UUID agenceId, cm.yowyob.bus_station_backend.domain.enums.StatutChauffeur statut);
+    Flux<ChauffeurAgenceVoyage> findChauffeursDisponibles(UUID agenceId, java.time.LocalDateTime debut, java.time.LocalDateTime fin);
     Mono<Void> deleteChauffeurById(UUID id);
 }

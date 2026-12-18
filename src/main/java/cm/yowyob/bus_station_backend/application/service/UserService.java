@@ -5,6 +5,8 @@ import cm.yowyob.bus_station_backend.application.port.out.AgencePersistencePort;
 import cm.yowyob.bus_station_backend.application.port.out.NotificationPort;
 import cm.yowyob.bus_station_backend.application.port.out.UserPersistencePort;
 import cm.yowyob.bus_station_backend.application.port.in.UserUseCase;
+import cm.yowyob.bus_station_backend.infrastructure.outbound.external.HttpMediaServiceAdapter;
+import org.springframework.http.codec.multipart.FilePart;
 import cm.yowyob.bus_station_backend.domain.enums.RoleType;
 import cm.yowyob.bus_station_backend.domain.enums.StatutChauffeur;
 import cm.yowyob.bus_station_backend.domain.enums.StatutEmploye;
@@ -47,8 +49,9 @@ public class UserService implements UserUseCase {
     private final UserMapper userMapper;
     private final TransactionalOperator rxtx;
     private final TokenStoreService tokenStoreService;
+    private final HttpMediaServiceAdapter mediaServiceAdapter;
 
-    public UserService(AgencePersistencePort agencePersistencePort, UserPersistencePort userPersistencePort, NotificationPort notificationPort, PasswordEncoder passwordEncoder, ApplicationEventPublisher eventPublisher, UserMapper userMapper, TransactionalOperator rxtx, TokenStoreService tokenStoreService) {
+    public UserService(AgencePersistencePort agencePersistencePort, UserPersistencePort userPersistencePort, NotificationPort notificationPort, PasswordEncoder passwordEncoder, ApplicationEventPublisher eventPublisher, UserMapper userMapper, TransactionalOperator rxtx, TokenStoreService tokenStoreService, HttpMediaServiceAdapter mediaServiceAdapter) {
         this.agencePersistencePort = agencePersistencePort;
         this.userPersistencePort = userPersistencePort;
         this.notificationPort = notificationPort;
@@ -57,6 +60,7 @@ public class UserService implements UserUseCase {
         this.userMapper = userMapper;
         this.rxtx = rxtx;
         this.tokenStoreService = tokenStoreService;
+        this.mediaServiceAdapter = mediaServiceAdapter;
         log.info("UserService initialized. TransactionalOperator is {}", rxtx == null ? "NULL" : "PRESENT");
     }
 
@@ -126,6 +130,18 @@ public class UserService implements UserUseCase {
                 .map(userMapper::toResponseDTO);
     }
 
+
+    @Override
+    public Mono<UserResponseDTO> updateUserPhoto(UUID userId, FilePart photo) {
+        return userPersistencePort.findById(userId)
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Utilisateur non trouvé")))
+                .flatMap(user -> mediaServiceAdapter.uploadFile(photo, "users/photos")
+                        .flatMap(photoUrl -> {
+                            user.setProfilePhotoUrl(photoUrl);
+                            return userPersistencePort.save(user);
+                        }))
+                .map(userMapper::toResponseDTO);
+    }
 
     @Override
     public Mono<Void> changePassword(UUID userId, String oldPassword, String newPassword) {
@@ -251,8 +267,22 @@ public class UserService implements UserUseCase {
     @Override
     public Flux<UserResponseDTO> getChauffeursByAgenceId(UUID agenceId) {
         return userPersistencePort.findChauffeursByAgenceId(agenceId)
-                .flatMap(c -> userPersistencePort.findById(c.getUserId()))
-                .map(userMapper::toResponseDTO);
+                .flatMap(c -> userPersistencePort.findById(c.getUserId())
+                        .map(user -> { UserResponseDTO dto = userMapper.toResponseDTO(user); dto.setStatutChauffeur(c.getStatusChauffeur()); return dto; }));
+    }
+
+    @Override
+    public Flux<UserResponseDTO> getChauffeursByStatut(UUID agenceId, cm.yowyob.bus_station_backend.domain.enums.StatutChauffeur statut) {
+        return userPersistencePort.findChauffeursByAgenceIdAndStatut(agenceId, statut)
+                .flatMap(c -> userPersistencePort.findById(c.getUserId())
+                        .map(user -> { UserResponseDTO dto = userMapper.toResponseDTO(user); dto.setStatutChauffeur(c.getStatusChauffeur()); return dto; }));
+    }
+
+    @Override
+    public Flux<UserResponseDTO> getChauffeursDisponibles(UUID agenceId, java.time.LocalDateTime debut, java.time.LocalDateTime fin) {
+        return userPersistencePort.findChauffeursDisponibles(agenceId, debut, fin)
+                .flatMap(c -> userPersistencePort.findById(c.getUserId())
+                        .map(user -> { UserResponseDTO dto = userMapper.toResponseDTO(user); dto.setStatutChauffeur(c.getStatusChauffeur()); return dto; }));
     }
 
     @Override

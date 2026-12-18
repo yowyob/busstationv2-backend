@@ -20,6 +20,7 @@ public class VehiculeMapper {
                 .PlaqueMatricule(dto.getPlaqueMatricule())
                 .lienPhoto(dto.getLienPhoto())
                 .idAgenceVoyage(dto.getIdAgenceVoyage())
+                .statut(dto.getStatut())
                 .build();
     }
 
@@ -36,7 +37,8 @@ public class VehiculeMapper {
                 domain.getNbrPlaces(),
                 domain.getPlaqueMatricule(),
                 domain.getLienPhoto(),
-                domain.getIdAgenceVoyage()
+                domain.getIdAgenceVoyage(),
+                domain.getStatut()
         );
     }
 }

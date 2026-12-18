@@ -85,8 +85,10 @@ public class OrganizationService implements OrganizationUseCase {
                     existingOrg.setLegalForm(organizationDTO.getLegalForm());
                     existingOrg.setWebsiteUrl(organizationDTO.getWebsiteUrl());
                     existingOrg.setSocialNetwork(organizationDTO.getSocialNetwork());
-                    existingOrg.setBusinessRegistrationNumber(organizationDTO.getBusinessRegistrationNumber());
-                    existingOrg.setTaxNumber(organizationDTO.getTaxNumber());
+                    if (organizationDTO.getBusinessRegistrationNumber() != null)
+                        existingOrg.setBusinessRegistrationNumber(organizationDTO.getBusinessRegistrationNumber());
+                    if (organizationDTO.getTaxNumber() != null)
+                        existingOrg.setTaxNumber(organizationDTO.getTaxNumber());
                     existingOrg.setCapitalShare(organizationDTO.getCapitalShare());
                     existingOrg.setCeoName(organizationDTO.getCeoName());
                     existingOrg.setKeywords(organizationDTO.getKeywords());

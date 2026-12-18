@@ -36,6 +36,8 @@ public interface ReservationPersistencePort {
     Mono<Historique> findHistoriqueByReservationId(UUID reservationId);
     Flux<Historique> findHistoriqueByUserId(UUID userId);
 
+    Mono<Reservation> findByQrToken(String qrToken);
+
     // Pour le scheduler
     Flux<Reservation> findPendingReservations();
     Flux<Integer> findConfirmedPassagersPlaces(UUID voyageId);

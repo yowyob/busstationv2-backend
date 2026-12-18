@@ -74,8 +74,7 @@ public class UserMapper {
         dto.setUsername(domain.getUsername());
         dto.setPhoneNumber(domain.getTelNumber());
         dto.setRole(domain.getRoles() != null ? domain.getRoles() : new ArrayList<>());
-        // Token n'est pas dans le modèle User, il est ajouté par le contrôleur/service
-        // d'authentification
+        dto.setProfilePhotoUrl(domain.getProfilePhotoUrl());
         return dto;
     }
 
@@ -92,6 +91,7 @@ public class UserMapper {
         dto.setUsername(domain.getUsername());
         dto.setPhoneNumber(domain.getTelNumber());
         dto.setRole(domain.getRoles() != null ? domain.getRoles() : new ArrayList<>());
+        dto.setProfilePhotoUrl(domain.getProfilePhotoUrl());
         dto.setToken(token);
         return dto;
     }

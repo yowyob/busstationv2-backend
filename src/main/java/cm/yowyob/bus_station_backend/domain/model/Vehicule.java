@@ -1,5 +1,6 @@
 package cm.yowyob.bus_station_backend.domain.model;
 
+import cm.yowyob.bus_station_backend.domain.enums.StatutVehicule;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -20,4 +21,5 @@ public class Vehicule {
     private String PlaqueMatricule;
     private String lienPhoto;
     private UUID idAgenceVoyage;
+    private StatutVehicule statut;
 }

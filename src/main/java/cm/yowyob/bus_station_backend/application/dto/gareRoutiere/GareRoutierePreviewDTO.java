@@ -16,4 +16,5 @@ public class GareRoutierePreviewDTO {
   private List<ServicesGareRoutiere> services;
   private Integer nbreAgence;
   private boolean isOpen;
+  private boolean isPublic;
 }

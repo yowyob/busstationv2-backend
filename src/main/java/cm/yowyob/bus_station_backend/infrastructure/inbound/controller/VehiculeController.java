@@ -2,6 +2,7 @@ package cm.yowyob.bus_station_backend.infrastructure.inbound.controller;
 
 import cm.yowyob.bus_station_backend.application.dto.vehicule.VehiculeDTO;
 import cm.yowyob.bus_station_backend.application.port.in.AgenceUseCase;
+import cm.yowyob.bus_station_backend.domain.enums.StatutVehicule;
 import cm.yowyob.bus_station_backend.domain.exception.ResourceNotFoundException;
 import cm.yowyob.bus_station_backend.domain.exception.UnauthorizeException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,7 +24,9 @@ import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Mono;
 import cm.yowyob.bus_station_backend.application.dto.disponibilite.DisponibiliteResponseDTO;
 import cm.yowyob.bus_station_backend.application.port.in.DisponibiliteUseCase;
+import org.springframework.format.annotation.DateTimeFormat;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -67,7 +70,14 @@ public class VehiculeController {
                         @ApiResponse(responseCode = "200", description = "Liste récupérée avec succès", content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = VehiculeDTO.class))))
         })
         @GetMapping("/agence/{idAgence}")
-        public Mono<ResponseEntity<List<VehiculeDTO>>> getAllVehiculesForAgence(@PathVariable UUID idAgence) {
+        public Mono<ResponseEntity<List<VehiculeDTO>>> getAllVehiculesForAgence(
+                        @PathVariable UUID idAgence,
+                        @RequestParam(required = false) StatutVehicule statut) {
+                if (statut != null) {
+                        return agenceUseCase.getVehiculesByStatut(idAgence, statut)
+                                        .collectList()
+                                        .map(ResponseEntity::ok);
+                }
                 return agenceUseCase.getVehiculesByAgence(idAgence)
                                 .collectList()
                                 .map(ResponseEntity::ok);
@@ -148,6 +158,17 @@ public class VehiculeController {
                         @RequestParam String date,
                         @RequestParam(required = false) String heure) {
                 return disponibiliteUseCase.checkVehiculeDisponibilite(id, date, heure)
+                                .map(ResponseEntity::ok);
+        }
+
+        @Operation(summary = "Lister les véhicules disponibles d'une agence sur un créneau")
+        @GetMapping("/agence/{agenceId}/disponibles")
+        public Mono<ResponseEntity<List<VehiculeDTO>>> getVehiculesDisponibles(
+                        @PathVariable UUID agenceId,
+                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime debut,
+                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fin) {
+                return agenceUseCase.getVehiculesDisponibles(agenceId, debut, fin)
+                                .collectList()
                                 .map(ResponseEntity::ok);
         }
 }

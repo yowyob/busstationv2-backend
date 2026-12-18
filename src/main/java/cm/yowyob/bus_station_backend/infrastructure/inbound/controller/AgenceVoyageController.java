@@ -3,6 +3,9 @@ package cm.yowyob.bus_station_backend.infrastructure.inbound.controller;
 import cm.yowyob.bus_station_backend.application.dto.agence.AgenceVoyageDTO;
 import cm.yowyob.bus_station_backend.application.dto.agence.AgenceVoyagePreviewDTO;
 import cm.yowyob.bus_station_backend.application.dto.agence.AgenceVoyageResponseDTO;
+import cm.yowyob.bus_station_backend.application.dto.agence.CodeSecretRequestDTO;
+import cm.yowyob.bus_station_backend.application.dto.agence.DestinationDTO;
+import cm.yowyob.bus_station_backend.application.dto.gareRoutiere.GareRoutierePreviewDTO;
 import cm.yowyob.bus_station_backend.application.port.in.AgenceUseCase;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -228,6 +231,43 @@ public class AgenceVoyageController {
                         @PathVariable("id") UUID agenceId,
                         @RequestParam(required = false) String statut) {
                 return voyageBrouillonUseCase.listByAgence(agenceId, statut);
+        }
+
+        @Operation(summary = "Définir ou mettre à jour le code secret de l'agence (pour validation QR des billets)")
+        @ApiResponses(value = {
+                        @ApiResponse(responseCode = "204", description = "Code secret mis à jour"),
+                        @ApiResponse(responseCode = "403", description = "Non autorisé"),
+                        @ApiResponse(responseCode = "404", description = "Agence non trouvée")
+        })
+        @PutMapping("/{id}/code-secret")
+        public Mono<ResponseEntity<Void>> setCodeSecret(
+                        @PathVariable("id") UUID agenceId,
+                        @Valid @RequestBody CodeSecretRequestDTO body) {
+                return getCurrentUserId()
+                                .flatMap(userId -> agenceUseCase.setCodeSecret(agenceId, body.getCodeSecret(), userId))
+                                .then(Mono.just(ResponseEntity.<Void>noContent().build()));
+        }
+
+        @Operation(summary = "Gares d'arrivée disponibles dans une ville (où l'agence est affiliée)")
+        @ApiResponses(value = {
+                        @ApiResponse(responseCode = "200", description = "Liste des gares d'arrivée")
+        })
+        @GetMapping("/{id}/gares-arrivee")
+        public Flux<GareRoutierePreviewDTO> getGaresArrivee(
+                        @PathVariable("id") UUID agenceId,
+                        @RequestParam String ville) {
+                return agenceUseCase.getGaresArrivee(agenceId, ville);
+        }
+
+        @Operation(summary = "Destinations disponibles pour planifier un voyage (agences de la même organisation)",
+                description = "Retourne les lieuArrive et pointArrivee possibles : gares des agences partenaires dans la même organisation.")
+        @ApiResponses(value = {
+                        @ApiResponse(responseCode = "200", description = "Liste des destinations"),
+                        @ApiResponse(responseCode = "404", description = "Agence non trouvée")
+        })
+        @GetMapping("/{id}/destinations")
+        public Flux<DestinationDTO> getDestinations(@PathVariable("id") UUID agenceId) {
+                return agenceUseCase.getDestinations(agenceId);
         }
 }
 

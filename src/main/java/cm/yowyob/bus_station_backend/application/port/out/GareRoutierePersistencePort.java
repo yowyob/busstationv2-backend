@@ -27,4 +27,6 @@ public interface GareRoutierePersistencePort {
      */
    Mono<GareRoutiere> updateGareRoutiere(GareRoutiere gareRoutiere);
 
+    reactor.core.publisher.Flux<GareRoutiere> findGaresArrivee(String ville, UUID agencyId, UUID excludeGareId);
+
 }

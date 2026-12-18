@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Component
@@ -89,6 +90,11 @@ public class UserPersistenceAdapter implements UserPersistencePort {
     }
 
     @Override
+    public Mono<String> findAdminEmail() {
+        return userRepository.findAdmin().map(UserEntity::getEmail);
+    }
+
+    @Override
     public Mono<EmployeAgenceVoyage> saveEmploye(EmployeAgenceVoyage employe) {
         EmployeEntity entity = employeMapper.toEntity(employe);
         if (employe.getEmployeId() == null) {
@@ -156,6 +162,18 @@ public class UserPersistenceAdapter implements UserPersistencePort {
     @Override
     public Flux<ChauffeurAgenceVoyage> findChauffeursByAgenceId(UUID agenceId) {
         return chauffeurRepository.findByAgenceVoyageId(agenceId)
+                .map(chauffeurMapper::toDomain);
+    }
+
+    @Override
+    public Flux<ChauffeurAgenceVoyage> findChauffeursByAgenceIdAndStatut(UUID agenceId, cm.yowyob.bus_station_backend.domain.enums.StatutChauffeur statut) {
+        return chauffeurRepository.findByAgenceVoyageIdAndStatusChauffeur(agenceId, statut)
+                .map(chauffeurMapper::toDomain);
+    }
+
+    @Override
+    public Flux<ChauffeurAgenceVoyage> findChauffeursDisponibles(UUID agenceId, LocalDateTime debut, LocalDateTime fin) {
+        return chauffeurRepository.findAvailableByAgence(agenceId, debut, fin)
                 .map(chauffeurMapper::toDomain);
     }
 

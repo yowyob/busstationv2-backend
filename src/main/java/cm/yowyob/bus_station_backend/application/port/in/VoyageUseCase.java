@@ -54,4 +54,6 @@ public interface VoyageUseCase {
     Mono<Page<VoyagePreviewDTO>> getVoyagesPublicsByAgence(UUID agenceId, Pageable pageable);
     Mono<Page<VoyagePreviewDTO>> searchVoyages(String lieuDepart, String lieuArrive, String date, UUID classId, UUID agenceId, Pageable pageable);
 
+    Mono<Void> notifierDestination(UUID voyageId, UUID agenceDestinationId);
+
 }

@@ -30,4 +30,5 @@ public class GareRoutiereDTO {
     private UUID managerId;
     private Integer nbreAgence;
     private Coordonnee localisation;
+    private boolean isPublic;
 }

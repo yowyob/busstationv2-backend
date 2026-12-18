@@ -145,7 +145,12 @@ public class UserController {
                         @ApiResponse(responseCode = "200", description = "Chauffeurs found successfully", content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = UserResponseDTO.class)))),
                         @ApiResponse(responseCode = "404", description = "Agence not Found")
         })
-        public Flux<UserResponseDTO> getChauffeursByAgenceId(@PathVariable UUID agenceId) {
+        public Flux<UserResponseDTO> getChauffeursByAgenceId(
+                        @PathVariable UUID agenceId,
+                        @RequestParam(required = false) cm.yowyob.bus_station_backend.domain.enums.StatutChauffeur statut) {
+                if (statut != null) {
+                        return userUseCase.getChauffeursByStatut(agenceId, statut);
+                }
                 return userUseCase.getChauffeursByAgenceId(agenceId);
         }
 

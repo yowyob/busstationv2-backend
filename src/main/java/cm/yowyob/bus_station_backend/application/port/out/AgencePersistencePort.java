@@ -1,5 +1,6 @@
 package cm.yowyob.bus_station_backend.application.port.out;
 
+import cm.yowyob.bus_station_backend.domain.enums.StatutVehicule;
 import cm.yowyob.bus_station_backend.domain.model.AgenceVoyage;
 import cm.yowyob.bus_station_backend.domain.model.PolitiqueAnnulation;
 import cm.yowyob.bus_station_backend.domain.model.Vehicule;
@@ -17,6 +18,10 @@ public interface AgencePersistencePort {
     Mono<AgenceVoyage> findById(UUID id);
 
     Mono<AgenceVoyage> findByChefAgenceId(UUID userId);
+
+    Mono<AgenceVoyage> findByVoyageId(UUID voyageId);
+
+    Mono<AgenceVoyage> updateCodeSecret(UUID agenceId, String hashedSecret);
 
     Flux<AgenceVoyage> findByOrganisationId(UUID organizationId);
 
@@ -36,6 +41,12 @@ public interface AgencePersistencePort {
     Mono<Vehicule> findVehiculeById(UUID id);
 
     Flux<Vehicule> findVehiculesByAgenceId(UUID agenceId);
+
+    Flux<Vehicule> findVehiculesDisponibles(UUID agenceId, java.time.LocalDateTime debut, java.time.LocalDateTime fin);
+
+    Flux<Vehicule> findVehiculesByStatut(UUID agenceId, StatutVehicule statut);
+
+    Mono<AgenceVoyage> findByLongName(String longName);
 
     Mono<Void> deleteVehiculeById(UUID id);
 

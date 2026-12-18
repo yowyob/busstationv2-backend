@@ -54,6 +54,10 @@ public interface VoyagePersistencePort {
 
     Mono<Long> countByGareRoutiereIdAndDate(UUID gareId, LocalDate date);
 
+    Flux<Voyage> findVoyagesEnCoursATerminer(java.time.LocalDateTime now);
+
+    Flux<Voyage> findVoyagesPubliesADemarrer(java.time.LocalDateTime now);
+
     // --- LOT 8 : Statistiques BSM ---
     Mono<Long> countVoyagesByGareIdAndDate(UUID gareId, LocalDate date);
     Mono<Long> countPublicVoyagesByGareIdAfter(UUID gareId, java.time.LocalDateTime now);

@@ -22,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.codec.multipart.FilePart;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.ReactiveAuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -190,6 +191,18 @@ public class AuthController {
             @RequestBody @Validated(OnUpdate.class) UserDTO userDTO) {
         return getCurrentUserId()
                 .flatMap(userId -> userUseCase.updateUserProfile(userId, userDTO))
+                .map(ResponseEntity::ok)
+                .onErrorResume(ResourceNotFoundException.class,
+                        e -> Mono.just(ResponseEntity.notFound().build()));
+    }
+
+    @PutMapping(value = "/me/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Modifier la photo de profil de l'utilisateur connecté")
+    public Mono<ResponseEntity<UserResponseDTO>> updatePhoto(
+            @RequestPart("photo") FilePart photo) {
+        return getCurrentUserId()
+                .flatMap(userId -> userUseCase.updateUserPhoto(userId, photo))
                 .map(ResponseEntity::ok)
                 .onErrorResume(ResourceNotFoundException.class,
                         e -> Mono.just(ResponseEntity.notFound().build()));

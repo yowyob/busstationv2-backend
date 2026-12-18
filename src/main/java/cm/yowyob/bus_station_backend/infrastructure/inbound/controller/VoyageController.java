@@ -213,4 +213,15 @@ public class VoyageController {
                 return voyageUseCase.searchVoyages(lieuDepart, lieuArrive, date, classId, agenceId, PageRequest.of(page, size))
                                 .map(ResponseEntity::ok);
         }
+
+        @Operation(summary = "Notifier l'agence de destination du départ d'un voyage")
+        @PostMapping("/{id}/notifier-destination")
+        @SecurityRequirement(name = "bearerAuth")
+        public Mono<ResponseEntity<Void>> notifierDestination(
+                        @PathVariable UUID id,
+                        @RequestBody java.util.Map<String, UUID> body) {
+                UUID agenceDestinationId = body.get("agenceDestinationId");
+                return voyageUseCase.notifierDestination(id, agenceDestinationId)
+                                .then(Mono.just(ResponseEntity.<Void>noContent().build()));
+        }
 }

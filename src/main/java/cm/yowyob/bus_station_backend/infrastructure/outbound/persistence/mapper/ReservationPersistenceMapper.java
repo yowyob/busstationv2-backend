@@ -20,6 +20,7 @@ public class ReservationPersistenceMapper {
                 .prixTotal(entity.getPrixTotal())
                 .statutPayement(entity.getStatutPayement())
                 .transactionCode(entity.getTransactionCode())
+                .qrToken(entity.getQrToken())
                 .build();
     }
 
@@ -37,6 +38,7 @@ public class ReservationPersistenceMapper {
                 .prixTotal(domain.getPrixTotal())
                 .statutPayement(domain.getStatutPayement())
                 .transactionCode(domain.getTransactionCode())
+                .qrToken(domain.getQrToken())
                 .build();
     }
 }

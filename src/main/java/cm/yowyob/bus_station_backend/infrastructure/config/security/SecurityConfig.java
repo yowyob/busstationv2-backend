@@ -65,13 +65,19 @@ public class SecurityConfig {
                                 // --- LOT 9 : politiques de gare lecture publique ---
                                 .pathMatchers(HttpMethod.GET, "/politique-gare/gare/**").permitAll()
                                 .pathMatchers("/ping").permitAll()
+                                .pathMatchers(HttpMethod.POST, "/registration-requests").permitAll()
+                                .pathMatchers(HttpMethod.GET, "/registration-requests/approve", "/registration-requests/reject").permitAll()
+                                .pathMatchers(HttpMethod.POST, "/reservation/valider").permitAll()
+                                .pathMatchers("/reservation/scan").permitAll()
                                 .pathMatchers("/swagger-ui.html",
                                         "/swagger-ui/**",
                                         "/v3/api-docs",
                                         "/v3/api-docs/**",
                                         "/webjars/**",
                                         "/actuator/**",
-                                        "/favicon.ico")
+                                        "/favicon.ico",
+                                        "/logo.png",
+                                        "/images/**")
                                                 .permitAll()
                                 .anyExchange().authenticated())
                         .build();

@@ -25,6 +25,8 @@ public class Reservation {
     private UUID idUser;
     private UUID idVoyage;
 
+    private String qrToken;
+
     // Paiement
     private StatutPayment statutPayement;
     private String transactionCode;

@@ -3,6 +3,8 @@ package cm.yowyob.bus_station_backend.infrastructure.inbound.controller;
 import cm.yowyob.bus_station_backend.application.dto.payment.PayRequestDTO;
 import cm.yowyob.bus_station_backend.application.dto.payment.ResultStatus;
 import cm.yowyob.bus_station_backend.application.dto.reservation.*;
+import cm.yowyob.bus_station_backend.application.service.QrValidationService;
+import jakarta.validation.Valid;
 
 import static cm.yowyob.bus_station_backend.infrastructure.util.SecurityUtils.getCurrentUserId;
 import cm.yowyob.bus_station_backend.application.dto.voyage.VoyageCancelDTO;
@@ -38,6 +40,7 @@ public class ReservationController {
 
         private final ReservationUseCase reservationUseCase;
         private final AnnulationUseCase annulationUseCase;
+        private final QrValidationService qrValidationService;
 
         @Operation(summary = "Obtenir toutes les réservations d'un utilisateur")
         @ApiResponses(value = {
@@ -135,5 +138,21 @@ public class ReservationController {
         public Mono<ResponseEntity<ResultStatus>> getPaymentStatus(@PathVariable String transactionCode) {
                 return reservationUseCase.getPaymentStatus(transactionCode)
                                 .map(ResponseEntity::ok);
+        }
+
+        @Operation(summary = "Valider un billet via QR code et code secret de l'agence (hôtesse)")
+        @ApiResponses(value = {
+                        @ApiResponse(responseCode = "200", description = "Billet validé avec succès", content = @Content(schema = @Schema(implementation = QrValidationResponseDTO.class))),
+                        @ApiResponse(responseCode = "400", description = "QR invalide, billet déjà utilisé ou code secret incorrect"),
+                        @ApiResponse(responseCode = "404", description = "Réservation introuvable")
+        })
+        @PostMapping("/valider")
+        public Mono<ResponseEntity<QrValidationResponseDTO>> validerBillet(@Valid @RequestBody QrValidationRequestDTO dto) {
+                return qrValidationService.valider(dto)
+                                .map(ResponseEntity::ok)
+                                .onErrorResume(ResourceNotFoundException.class,
+                                        e -> Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage())))
+                                .onErrorResume(IllegalStateException.class,
+                                        e -> Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage())));
         }
 }

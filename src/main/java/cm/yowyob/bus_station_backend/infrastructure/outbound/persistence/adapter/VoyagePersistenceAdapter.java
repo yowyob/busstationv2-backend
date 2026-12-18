@@ -251,4 +251,16 @@ public class VoyagePersistenceAdapter implements VoyagePersistencePort {
         return voyageRepository.avgTauxRemplissageByGareId(gareId)
                 .defaultIfEmpty(0.0);
     }
+
+    @Override
+    public Flux<Voyage> findVoyagesEnCoursATerminer(java.time.LocalDateTime now) {
+        return voyageRepository.findEnCoursATerminer(now)
+                .map(voyageMapper::toDomain);
+    }
+
+    @Override
+    public Flux<Voyage> findVoyagesPubliesADemarrer(java.time.LocalDateTime now) {
+        return voyageRepository.findPubliesADemarrer(now)
+                .map(voyageMapper::toDomain);
+    }
 }

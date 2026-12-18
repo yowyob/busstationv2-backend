@@ -26,6 +26,7 @@ public class GareRoutiereMapper {
         gareRoutiere.setServices(dto.getServices());
         gareRoutiere.setHoraires(dto.getHoraires());
         gareRoutiere.setNomPresident(dto.getNomPresident());
+        gareRoutiere.setPublic(dto.isPublic());
         gareRoutiere.setNbreAgence(0);
 
         return gareRoutiere;
@@ -51,6 +52,7 @@ public class GareRoutiereMapper {
                 .managerId(gareRoutiere.getManagerId())
                 .nbreAgence(gareRoutiere.getNbreAgence())
                 .localisation(coordonnee)
+                .isPublic(gareRoutiere.isPublic())
                 .build();
     }
 
@@ -68,8 +70,9 @@ public class GareRoutiereMapper {
         previewDTO.setPhotoUrl(gareRoutiere.getPhotoUrl());
         previewDTO.setServices(gareRoutiere.getServices());
         // Assuming nbreAgence and isOpen are derived or set elsewhere
-        previewDTO.setNbreAgence(gareRoutiere.getNbreAgence()); // Placeholder
-        previewDTO.setOpen(true); // Placeholder
+        previewDTO.setNbreAgence(gareRoutiere.getNbreAgence());
+        previewDTO.setOpen(true);
+        previewDTO.setPublic(gareRoutiere.isPublic());
 
         return previewDTO;
     }

@@ -28,6 +28,7 @@ public class User {
     private BusinessActorType businessActorType;
     private String address;
     private UUID idcoordonneeGPS;
+    private String profilePhotoUrl;
 
     // Logique métier interne (si nécessaire)
     public boolean isProvider() {

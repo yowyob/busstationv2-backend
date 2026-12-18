@@ -1,5 +1,6 @@
 package cm.yowyob.bus_station_backend.application.dto.vehicule;
 
+import cm.yowyob.bus_station_backend.domain.enums.StatutVehicule;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -20,4 +21,5 @@ public class VehiculeDTO {
     private String plaqueMatricule;
     private String lienPhoto;
     private UUID idAgenceVoyage;
+    private StatutVehicule statut;
 }

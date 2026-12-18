@@ -172,6 +172,12 @@ public class ReservationPersistenceAdapter implements ReservationPersistencePort
                 .map(historiqueMapper::toDomain);
     }
 
+    @Override
+    public Mono<Reservation> findByQrToken(String qrToken) {
+        return reservationRepository.findByQrToken(qrToken)
+                .map(reservationMapper::toDomain);
+    }
+
     // ------------------ SCHEDULER ------------------
 
     @Override

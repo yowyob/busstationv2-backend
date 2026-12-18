@@ -12,8 +12,10 @@ public class EmailConfig {
     private String fromEmail;
     private String fromName;
     private String supportEmail;
+    private String adminEmail;
     private String baseUrl;
     private String logoUrl;
+    private String backendUrl;
     private String primaryColor;
     private String secondaryColor;
     private String successColor;

@@ -46,6 +46,9 @@ public class GareRoutiereEntity implements Persistable<UUID> {
     @Column("manager_id")
     private UUID managerId;
 
+    @Column("is_public")
+    private boolean isPublic = true;
+
     @Transient
     private boolean isNew = false;
 

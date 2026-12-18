@@ -29,4 +29,5 @@ public class GareRoutiereUpdateDTO {
     private String horaires;
     private String photoUrl;
     private String nomPresident;
+    private Boolean isPublic;
 }

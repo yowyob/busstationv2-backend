@@ -177,6 +177,20 @@ public interface VoyageR2dbcRepository extends R2dbcRepository<VoyageEntity, UUI
     Mono<Long> countPublicByGareIdAfter(UUID gareId, LocalDateTime now);
 
     @Query("""
+        SELECT * FROM voyages
+        WHERE status_voyage = 'EN_COURS'
+          AND heure_arrive < :now
+    """)
+    Flux<VoyageEntity> findEnCoursATerminer(LocalDateTime now);
+
+    @Query("""
+        SELECT * FROM voyages
+        WHERE status_voyage = 'PUBLIE'
+          AND heure_depart_effectif < :now
+    """)
+    Flux<VoyageEntity> findPubliesADemarrer(LocalDateTime now);
+
+    @Query("""
         SELECT COALESCE(
             AVG(CASE WHEN v.nbr_place_reservable > 0
                      THEN v.nbr_place_confirm::float / v.nbr_place_reservable

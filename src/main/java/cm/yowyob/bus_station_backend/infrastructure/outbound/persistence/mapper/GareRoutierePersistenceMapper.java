@@ -26,6 +26,7 @@ public class GareRoutierePersistenceMapper {
                 .nomPresident(domain.getNomPresident())
                 .idCoordonneeGPS(domain.getIdCoordonneeGPS())
                 .managerId(domain.getManagerId())
+                .isPublic(domain.isPublic())
                 .build();
     }
 
@@ -44,6 +45,7 @@ public class GareRoutierePersistenceMapper {
         gareRoutiere.setNomPresident(entity.getNomPresident());
         gareRoutiere.setIdCoordonneeGPS(entity.getIdCoordonneeGPS());
         gareRoutiere.setManagerId(entity.getManagerId());
+        gareRoutiere.setPublic(entity.isPublic());
         return gareRoutiere;
     }
 }

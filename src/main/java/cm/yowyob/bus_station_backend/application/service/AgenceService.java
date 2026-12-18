@@ -3,7 +3,11 @@ package cm.yowyob.bus_station_backend.application.service;
 import cm.yowyob.bus_station_backend.application.dto.agence.AgenceVoyageDTO;
 import cm.yowyob.bus_station_backend.application.dto.agence.AgenceVoyagePreviewDTO;
 import cm.yowyob.bus_station_backend.application.dto.agence.AgenceVoyageResponseDTO;
+import cm.yowyob.bus_station_backend.application.dto.agence.DestinationDTO;
+import cm.yowyob.bus_station_backend.application.dto.gareRoutiere.GareRoutierePreviewDTO;
 import cm.yowyob.bus_station_backend.application.dto.vehicule.VehiculeDTO;
+import cm.yowyob.bus_station_backend.application.mapper.GareRoutiereMapper;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import cm.yowyob.bus_station_backend.application.mapper.AgenceVoyageMapper;
@@ -29,6 +33,7 @@ import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -44,7 +49,9 @@ public class AgenceService implements AgenceUseCase {
     private final GareRoutierePersistencePort gareRoutierePersistencePort;
     private final AgenceVoyageMapper agenceMapper;
     private final VehiculeMapper vehiculeMapper;
+    private final GareRoutiereMapper gareRoutiereMapper;
     private final TransactionalOperator rxtx;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public Mono<AgenceVoyageResponseDTO> getAgenceById(UUID id) {
@@ -211,16 +218,14 @@ public class AgenceService implements AgenceUseCase {
     @Transactional
     public Mono<VehiculeDTO> addVehicule(UUID agenceId, VehiculeDTO vehiculeDTO, UUID currentUserId) {
         return agencePort.findById(agenceId)
-                .switchIfEmpty(Mono.error(
-                        new ResourceNotFoundException("Agence non trouvée")))
-                .filter(agence -> agence.getUserId().equals(currentUserId))
-                .switchIfEmpty(Mono.error(
-                        new UnauthorizeException(
-                                "Vous n'êtes pas autorisé à ajouter un véhicule")))
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Agence non trouvée")))
+                .flatMap(agence -> checkAgenceOwnership(agence, currentUserId, "Vous n'êtes pas autorisé à ajouter un véhicule")
+                        .thenReturn(agence))
                 .flatMap(agence -> {
                     Vehicule vehicule = vehiculeMapper.toDomain(vehiculeDTO);
                     vehicule.setIdVehicule(null);
                     vehicule.setIdAgenceVoyage(agence.getAgencyId());
+                    vehicule.setStatut(cm.yowyob.bus_station_backend.domain.enums.StatutVehicule.DISPONIBLE);
                     return agencePort.saveVehicule(vehicule);
                 })
                 .map(vehiculeMapper::toDTO);
@@ -230,14 +235,10 @@ public class AgenceService implements AgenceUseCase {
     @Transactional
     public Mono<VehiculeDTO> updateVehicule(UUID vehiculeId, VehiculeDTO dto, UUID currentUserId) {
         return agencePort.findVehiculeById(vehiculeId)
-                .switchIfEmpty(Mono.error(
-                        new ResourceNotFoundException("Véhicule non trouvé")))
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Véhicule non trouvé")))
                 .flatMap(vehicule -> agencePort.findById(vehicule.getIdAgenceVoyage())
-                        .filter(agence -> agence.getUserId().equals(currentUserId))
-                        .switchIfEmpty(Mono.error(
-                                new UnauthorizeException(
-                                        "Vous n'êtes pas autorisé à modifier ce véhicule")))
-                        .map(a -> vehicule))
+                        .flatMap(agence -> checkAgenceOwnership(agence, currentUserId, "Vous n'êtes pas autorisé à modifier ce véhicule"))
+                        .thenReturn(vehicule))
                 .map(existing -> {
 
                     if (dto.getNom() != null) {
@@ -273,19 +274,21 @@ public class AgenceService implements AgenceUseCase {
     @Override
     public Mono<Void> deleteVehicule(UUID id, UUID currentUserId) {
         return agencePort.findVehiculeById(id)
-                .switchIfEmpty(Mono.error(
-                        new ResourceNotFoundException("Véhicule non trouvé")))
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Véhicule non trouvé")))
                 .flatMap(vehicule -> agencePort.findById(vehicule.getIdAgenceVoyage())
-                        .filter(agence -> agence.getUserId().equals(currentUserId))
-                        .switchIfEmpty(Mono.error(
-                                new UnauthorizeException(
-                                        "Vous n'êtes pas autorisé à supprimer ce véhicule")))
-                        .then(agencePort.deleteVehiculeById(id)));
+                        .flatMap(agence -> checkAgenceOwnership(agence, currentUserId, "Vous n'êtes pas autorisé à supprimer ce véhicule")))
+                .then(agencePort.deleteVehiculeById(id));
     }
 
     @Override
     public Flux<VehiculeDTO> getVehiculesByAgence(UUID agenceId) {
         return agencePort.findVehiculesByAgenceId(agenceId)
+                .map(vehiculeMapper::toDTO);
+    }
+
+    @Override
+    public Flux<VehiculeDTO> getVehiculesByStatut(UUID agenceId, cm.yowyob.bus_station_backend.domain.enums.StatutVehicule statut) {
+        return agencePort.findVehiculesByStatut(agenceId, statut)
                 .map(vehiculeMapper::toDTO);
     }
 
@@ -384,5 +387,71 @@ public class AgenceService implements AgenceUseCase {
                     return agencePort.save(agence);
                 })
                 .map(agenceMapper::toResponseDTO);
+    }
+
+    @Override
+    public Flux<VehiculeDTO> getVehiculesDisponibles(UUID agenceId, LocalDateTime debut, LocalDateTime fin) {
+        return agencePort.findVehiculesDisponibles(agenceId, debut, fin)
+                .map(vehiculeMapper::toDTO);
+    }
+
+    @Override
+    public Flux<GareRoutierePreviewDTO> getGaresArrivee(UUID agenceId, String ville) {
+        return agencePort.findById(agenceId)
+                .flatMapMany(agence -> {
+                    UUID gareId = agence.getGareRoutiereId();
+                    if (gareId == null) {
+                        return gareRoutierePersistencePort.findGaresArrivee(ville, agenceId, new UUID(0, 0));
+                    }
+                    return gareRoutierePersistencePort.findGaresArrivee(ville, agenceId, gareId);
+                })
+                .map(gareRoutiereMapper::toPreviewDTO);
+    }
+
+    @Override
+    public Flux<DestinationDTO> getDestinations(UUID agenceId) {
+        return agencePort.findById(agenceId)
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Agence non trouvée")))
+                .flatMapMany(agence -> {
+                    if (agence.getOrganisationId() == null) return Flux.empty();
+                    return agencePort.findByOrganisationId(agence.getOrganisationId())
+                            .filter(a -> !a.getAgencyId().equals(agenceId))
+                            .filter(a -> Boolean.TRUE.equals(a.getIsActive()))
+                            .filter(a -> a.getGareRoutiereId() != null)
+                            .flatMap(a -> gareRoutierePersistencePort.getGareRoutiereById(a.getGareRoutiereId())
+                                    .map(gare -> DestinationDTO.builder()
+                                            .lieuArrive(gare.getVille())
+                                            .pointArriveeId(gare.getIdGareRoutiere())
+                                            .pointArriveeNom(gare.getNomGareRoutiere())
+                                            .agenceId(a.getAgencyId())
+                                            .agenceNom(a.getLongName())
+                                            .build()));
+                });
+    }
+
+    @Override
+    public Mono<Void> setCodeSecret(UUID agenceId, String codeSecret, UUID currentUserId) {
+        return agencePort.findById(agenceId)
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Agence non trouvée")))
+                .flatMap(agence -> {
+                    if (!agence.getUserId().equals(currentUserId)) {
+                        return Mono.error(new UnauthorizeException("Non autorisé à modifier cette agence"));
+                    }
+                    return agencePort.updateCodeSecret(agenceId, passwordEncoder.encode(codeSecret));
+                })
+                .then();
+    }
+
+    private Mono<Void> checkAgenceOwnership(AgenceVoyage agence, UUID currentUserId, String errorMsg) {
+        if (currentUserId.equals(agence.getUserId())) {
+            return Mono.empty();
+        }
+        if (agence.getOrganisationId() == null) {
+            return Mono.error(new UnauthorizeException(errorMsg));
+        }
+        return organizationPersistencePort.findByOrganisationId(agence.getOrganisationId())
+                .filter(org -> currentUserId.equals(org.getCreatedBy()))
+                .switchIfEmpty(Mono.error(new UnauthorizeException(errorMsg)))
+                .then();
     }
 }

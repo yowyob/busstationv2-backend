@@ -28,6 +28,7 @@ public class GareRoutiere {
 
   private UUID idCoordonneeGPS;
   private UUID managerId;
+  private boolean isPublic = true;
 
   public void setServices(List<ServicesGareRoutiere> servicesList) {
     if (servicesList == null || servicesList.isEmpty()) {

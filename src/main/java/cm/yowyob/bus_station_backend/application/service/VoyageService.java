@@ -14,7 +14,10 @@ import cm.yowyob.bus_station_backend.application.port.out.GareRoutierePersistenc
 import cm.yowyob.bus_station_backend.application.port.out.NotificationPort;
 import cm.yowyob.bus_station_backend.application.port.out.UserPersistencePort;
 import cm.yowyob.bus_station_backend.application.port.out.VoyagePersistencePort;
+import cm.yowyob.bus_station_backend.domain.enums.StatutChauffeur;
+import cm.yowyob.bus_station_backend.domain.enums.StatutVehicule;
 import cm.yowyob.bus_station_backend.domain.enums.StatutVoyage;
+import cm.yowyob.bus_station_backend.infrastructure.outbound.email.EmailService;
 import cm.yowyob.bus_station_backend.domain.exception.ResourceNotFoundException;
 import cm.yowyob.bus_station_backend.domain.factory.NotificationFactory;
 import cm.yowyob.bus_station_backend.domain.model.ClassVoyage;
@@ -46,6 +49,7 @@ public class VoyageService implements VoyageUseCase {
     private final VoyageMapper voyageMapper;
     private final TransactionalOperator rxtx;
     private final UserMapper userMapper;
+    private final EmailService emailService;
 
     public VoyageService(VoyagePersistencePort voyagePersistencePort,
                          AgencePersistencePort agencePersistencePort,
@@ -54,7 +58,8 @@ public class VoyageService implements VoyageUseCase {
                          NotificationPort notificationPort,
                          VoyageMapper voyageMapper,
                          TransactionalOperator rxtx,
-                         UserMapper userMapper) {
+                         UserMapper userMapper,
+                         EmailService emailService) {
         this.voyagePersistencePort = voyagePersistencePort;
         this.agencePersistencePort = agencePersistencePort;
         this.gareRoutierePersistencePort = gareRoutierePersistencePort;
@@ -63,6 +68,7 @@ public class VoyageService implements VoyageUseCase {
         this.voyageMapper = voyageMapper;
         this.rxtx = rxtx;
         this.userMapper = userMapper;
+        this.emailService = emailService;
     }
 
     @Override
@@ -184,14 +190,81 @@ public class VoyageService implements VoyageUseCase {
 
     @Override
     public Mono<VoyageDetailsDTO> updateVoyageStatus(UUID voyageId, String newStatus, UUID currentUserId) {
+        StatutVoyage statut = StatutVoyage.valueOf(newStatus);
         return voyagePersistencePort.findById(voyageId)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Voyage introuvable")))
                 .flatMap(v -> {
-                    v.setStatusVoyage(StatutVoyage.valueOf(newStatus));
+                    v.setStatusVoyage(statut);
                     return voyagePersistencePort.save(v);
+                })
+                .flatMap(v -> {
+                    if (statut == StatutVoyage.EN_COURS) {
+                        return mettreRessourcesEnService(v).thenReturn(v);
+                    }
+                    return Mono.just(v);
                 })
                 .map(voyageMapper::toDetailsDTO)
                 .flatMap(details -> enrichVoyageDetails(details, voyageId));
+    }
+
+    private Mono<Void> mettreRessourcesEnService(cm.yowyob.bus_station_backend.domain.model.Voyage voyage) {
+        return voyagePersistencePort.findLigneVoyageByVoyageId(voyage.getIdVoyage())
+                .flatMap(ligne -> {
+                    Mono<Void> updateVehicule = agencePersistencePort.findVehiculeById(ligne.getIdVehicule())
+                            .flatMap(v -> {
+                                v.setStatut(StatutVehicule.EN_SERVICE);
+                                return agencePersistencePort.saveVehicule(v);
+                            })
+                            .then();
+
+                    Mono<Void> updateChauffeur = userPersistencePort.findChauffeurById(ligne.getIdChauffeur())
+                            .flatMap(c -> {
+                                c.setStatusChauffeur(StatutChauffeur.OCCUPE);
+                                return userPersistencePort.saveChauffeur(c);
+                            })
+                            .then();
+
+                    return Mono.when(updateVehicule, updateChauffeur);
+                })
+                .onErrorResume(e -> {
+                    log.warn("Impossible de mettre les ressources EN_SERVICE pour voyage {}: {}", voyage.getIdVoyage(), e.getMessage());
+                    return Mono.empty();
+                });
+    }
+
+    @Override
+    public Mono<Void> notifierDestination(UUID voyageId, UUID agenceDestinationId) {
+        return Mono.zip(
+                voyagePersistencePort.findById(voyageId)
+                        .switchIfEmpty(Mono.error(new ResourceNotFoundException("Voyage introuvable"))),
+                agencePersistencePort.findById(agenceDestinationId)
+                        .switchIfEmpty(Mono.error(new ResourceNotFoundException("Agence destination introuvable"))),
+                voyagePersistencePort.findLigneVoyageByVoyageId(voyageId)
+                        .switchIfEmpty(Mono.error(new ResourceNotFoundException("Ligne de voyage introuvable"))))
+                .flatMap(tuple -> {
+                    var voyage = tuple.getT1();
+                    var agenceDest = tuple.getT2();
+                    var ligne = tuple.getT3();
+                    return Mono.zip(
+                            userPersistencePort.findById(agenceDest.getUserId())
+                                    .switchIfEmpty(Mono.error(new ResourceNotFoundException("Chef d'agence introuvable"))),
+                            agencePersistencePort.findVehiculeById(ligne.getIdVehicule())
+                                    .defaultIfEmpty(cm.yowyob.bus_station_backend.domain.model.Vehicule.builder().build()),
+                            agencePersistencePort.findById(ligne.getIdAgenceVoyage())
+                                    .defaultIfEmpty(cm.yowyob.bus_station_backend.domain.model.AgenceVoyage.builder().build()))
+                            .flatMap(inner -> {
+                                var chef = inner.getT1();
+                                var vehicule = inner.getT2();
+                                var agenceDepart = inner.getT3();
+                                return emailService.sendDepartureNotification(
+                                        chef.getEmail(),
+                                        chef.getPrenom() != null ? chef.getPrenom() : chef.getUsername(),
+                                        agenceDepart.getLongName(),
+                                        vehicule.getNom(),
+                                        vehicule.getPlaqueMatricule(),
+                                        voyage.getHeureArrive());
+                            });
+                });
     }
 
     @Override
