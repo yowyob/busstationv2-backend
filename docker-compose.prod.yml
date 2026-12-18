@@ -1,25 +1,73 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# Bus Station — backend, compose de deploiement (serveur de developpement).
+#
+# Le pipeline le pose dans /home/gi/busstation-back/ et y lance docker compose.
+# Postgres, Redis et Kafka existent deja sur le serveur et sont partages entre
+# tous les produits Yowyob : le service s'y raccorde par le reseau `yowyob`,
+# sans en redeployer aucun.
+#
+# Aucun secret ici : tout vient du .env du serveur, absent du depot.
+# ══════════════════════════════════════════════════════════════════════════════
+
 services:
+
+  # Nom du service `app`, nom du conteneur `busstation-backend`. Les deux
+  # comptent : le pipeline fait `docker compose up -d app` puis verifie l'etat
+  # du conteneur `busstation-backend`.
   app:
-    image: "${APP_IMAGE:?APP_IMAGE requis}"
+    image: "${APP_IMAGE:?APP_IMAGE requis, le pipeline l ecrit dans le .env}"
     container_name: busstation-backend
     restart: unless-stopped
-    env_file: [.env]
+
+    env_file:
+      - .env
+
+    mem_limit: ${BUS_MEMORY_LIMIT:-1200m}
+    mem_reservation: 512m
+    cpus: ${BUS_CPUS:-1.5}
+    pids_limit: 512
+    ulimits:
+      nofile:
+        soft: 8192
+        hard: 16384
+
+    # Liquibase joue ses migrations au demarrage : laisser du temps avant de
+    # declarer le service malade. Les deux chemins sont tentes parce que le
+    # prefixe d'URL s'applique aussi aux points de sante.
     healthcheck:
-      test: ["CMD-SHELL","wget -qO- http://127.0.0.1:8080/actuator/health >/dev/null 2>&1 || wget -qO- http://127.0.0.1:8080/ >/dev/null 2>&1; [ $? -le 8 ] && exit 0 || exit 1"]
+      test: ["CMD-SHELL",
+             "wget -qO- http://127.0.0.1:8080${SPRING_WEBFLUX_BASE_PATH:-}/actuator/health >/dev/null 2>&1 || wget -qO- http://127.0.0.1:8080/actuator/health >/dev/null 2>&1"]
       interval: 20s
       timeout: 10s
-      retries: 20
-      start_period: 120s
+      retries: 15
+      start_period: 180s
+
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.busstation.rule=Host(`busstation.yowyob.com`) && PathPrefix(`/station-api`)"
-      - "traefik.http.middlewares.busstation-strip.stripprefix.prefixes=/station-api"
-      - "traefik.http.routers.busstation.middlewares=busstation-strip"
+      # Le nom REEL du reseau Docker, pas la clef du fichier : avec l'autre,
+      # Traefik cree le routeur sans serveur derriere et rend 504 en silence.
+      - "traefik.docker.network=${RESEAU_PARTAGE:-yowyob}"
+      - "traefik.http.routers.busstation.rule=Host(`${DOMAINE:?DOMAINE requis dans le .env}`) && PathPrefix(`/busstation-api`)"
       - "traefik.http.routers.busstation.entrypoints=websecure"
       - "traefik.http.routers.busstation.tls=true"
       - "traefik.http.routers.busstation.tls.certresolver=letsencrypt"
       - "traefik.http.services.busstation.loadbalancer.server.port=8080"
-      - "traefik.docker.network=yowyob"
-    networks: [yowyob]
+      # Pas de stripprefix : l'application vit elle-meme sous le prefixe, via
+      # SPRING_WEBFLUX_BASE_PATH. C'est ce qui garde Swagger et les liens
+      # absolus coherents ; retirer le prefixe ici les casserait.
+
+    networks:
+      - partage
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
 networks:
-  yowyob: { external: true, name: yowyob }
+  # `external: true` : le reseau existe deja. La clef est `partage`, le nom
+  # reel vient du .env ; docker compose compare son etiquette a la CLEF.
+  partage:
+    external: true
+    name: ${RESEAU_PARTAGE:-yowyob}

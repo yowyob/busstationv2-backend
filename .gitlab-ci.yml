@@ -1,0 +1,40 @@
+# ══════════════════════════════════════════════════════════════════════════════
+# Bus Station backend — pipeline de deploiement.
+#
+# Tout le travail est dans le modele partage : ce fichier ne fait que le
+# nommer et renseigner les variables du service.
+#
+# Chaine complete :
+#   poussee sur github.com/BUS-STATION23/bus-back (branche main)
+#     -> .github/workflows/notify-yowyob.yml previent le miroir
+#     -> github.com/yowyob/busstationv2-backend se recopie
+#     -> un crochet GitHub appelle le receveur GitLab
+#     -> gitlab.yowyob.com/stsafack/busstationv2-backend lance CE pipeline
+#     -> l'image est construite, poussee au registre, et deployee sur le dev
+# ══════════════════════════════════════════════════════════════════════════════
+
+include:
+  - project: 'stsafack/yowyob-deploy-agent'
+    ref: main
+    file: '/ci/modele-service.yml'
+
+variables:
+  SERVICE: busstation-back
+  DOSSIER_DEV: /home/gi/busstation-back
+
+  # Exactement le container_name du compose : s'ils different, le service
+  # demarre et le job echoue quand meme a la verification.
+  CONTENEUR: busstation-backend
+
+  # Le nom du service DANS le compose, celui que docker compose up prend en
+  # argument. Il n'est pas le meme que CONTENEUR, et c'est voulu.
+  SERVICE_COMPOSE: app
+
+  # Adresse publique interrogee apres le deploiement. Le prefixe en fait
+  # partie : l'application vit sous /busstation-api.
+  SONDE_DEV: https://busstation-dev.yowyob.com/busstation-api/actuator/health
+
+  VARIABLE_IMAGE: APP_IMAGE
+  COMPOSE: docker-compose.prod.yml
+  FICHIER_DOCKER: Dockerfile
+  CONTEXTE_BUILD: .
